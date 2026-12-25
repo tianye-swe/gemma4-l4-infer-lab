@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Secrets & local overrides
+.env
+*.local.json
+
+# External source clones for local code reading
+third_party/
+
+# Experiment outputs & logs
+results/
+*.log
+*.trace.json
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
