@@ -15,12 +15,16 @@ agent-infra/
 │   ├── serve_dual_lfm3_colab.sh # 单卡 L4 启动 2 个 LFM3-1.7B worker（8001/8002）
 │   ├── router_demo.py           # 轻量路由网关（Round-Robin vs Prefix-Aware + Failover）
 │   └── test_openai_api.py       # OpenAI 兼容接口 + 前缀缓存 + tool_call 冒烟测试
-├── AI_Infra_Inference_Lab_Report.md  # T4/L4 完整实验报告（含 Roofline / FP8 / MTP / Profiling / Routing / LiveCodeBench）
-├── report_charts/               # 实验报告图表（4 张 PNG）
+├── AI_Infra_Inference_Lab_Report.md            # T4/L4 综合实验报告（LFM3 + Gemma 4 + Profiling + Routing）
+├── Gemma4_E4B_Lecture10_Academic_Lab_Report.md   # Gemma 4 E4B × CS336 Lecture 10 深度报告
+├── report_charts/                                # 综合报告图表（4 张 PNG）
+├── report_charts_g4/                             # Gemma 4 深度报告图表（4 张 PNG）
+├── patches/
+│   └── extend_attention_gemma4_fp8kv.patch       # 修复 SGLang 1.0.1 Gemma 4 FP8 KV-shared Triton 内核
 ├── experiments/
-│   ├── bench_prefix_cache.py    # 多轮 Agent 前缀缓存 / TTFT / thinking 模式基准脚本
-│   ├── bench_roofline.py        # 并发扫描 Roofline / SLO 拐点 + /metrics 采样脚本
-│   └── l4_lab/                  # L4 全量实验复现脚本（Lv.4–Lv.9、Gemma 4 MTP、LiveCodeBench）
+│   ├── bench_prefix_cache.py                     # 多轮 Agent 前缀缓存 / TTFT / thinking 模式基准脚本
+│   ├── bench_roofline.py                         # 并发扫描 Roofline / SLO 拐点 + /metrics 采样脚本
+│   └── l4_lab/                                   # L4 全量实验复现脚本（Lv.4–Lv.9、Gemma 4 FP8/MTP/Mixed Prefill、LiveCodeBench）
 ├── notes/
 │   └── sglang-reading-map.md    # SGLang 5 个核心源码位置与实验清单
 ├── opencode.json                # OpenCode 配置（含 LFM3-1.7B 与 Gemma 4 E4B）

@@ -1,0 +1,51 @@
+--- /root/.gemini/antigravity-cli/brain/34ee6798-3335-4dff-865a-70d2256dc978/scratch/extend_attention.py.orig	2026-12-26 04:45:41.565365545 +0000
++++ /usr/local/lib/python3.13/dist-packages/sglang/kernels/ops/attention/extend_attention.py	2026-12-26 04:46:21.885644270 +0000
+@@ -841,7 +841,12 @@
+                 K_Extend + offs_k, mask=(mask_n[None, :]) & (mask_d[:, None]), other=0.0
+             )
+ 
+-            qk = tl.dot(q, k, out_dtype=tl.float32)
++            # Gemma 4 KV-shared layers read K_Extend directly from the FP8 KV pool.
++            # Upcast FP8 K/Kpe to q.dtype and apply k_scale when not using USE_FP8_EXTEND.
++            if k.dtype == tl.float8e4nv and not USE_FP8_EXTEND:
++                qk = tl.dot(q, k.to(q.dtype), out_dtype=tl.float32)
++            else:
++                qk = tl.dot(q, k, out_dtype=tl.float32)
+             if BLOCK_DPE > 0:
+                 offs_kpe = (
+                     (cur_seq_extend_start_idx + start_n + offs_n[None, :]) * stride_kbs
+@@ -853,9 +858,17 @@
+                     mask=mask_n[None, :],
+                     other=0.0,
+                 )
+-                qk += tl.dot(qpe, kpe)
++                if kpe.dtype == tl.float8e4nv and not USE_FP8_EXTEND:
++                    qk += tl.dot(qpe, kpe.to(qpe.dtype))
++                else:
++                    qk += tl.dot(qpe, kpe)
+ 
+-            if USE_EXP2:
++            if k.dtype == tl.float8e4nv and not USE_FP8_EXTEND:
++                if USE_EXP2:
++                    qk *= sm_scale * k_scale * LOG2E
++                else:
++                    qk *= sm_scale * k_scale
++            elif USE_EXP2:
+                 qk *= sm_scale * LOG2E
+             else:
+                 qk *= sm_scale
+@@ -913,9 +926,13 @@
+                 # TODO: remove this branch once the gfx1250 bf16 P·V issue is resolved.
+                 if IS_GFX1250:
+                     dot = tl.dot(p, v.to(tl.float32), out_dtype=tl.float32)
++                    acc = acc * re_scale[:, None] + dot
++                elif v.dtype == tl.float8e4nv:
++                    dot = tl.dot(p.to(q.dtype), v.to(q.dtype))
++                    acc = acc * re_scale[:, None] + dot * v_scale
+                 else:
+                     dot = tl.dot(p.to(v.dtype), v)
+-                acc = acc * re_scale[:, None] + dot
++                    acc = acc * re_scale[:, None] + dot
+ 
+             e_max = n_e_max
+ 
